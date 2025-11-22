@@ -1,0 +1,23 @@
+server:
+  port: 5555   # user-service porti
+
+spring:
+  application:
+    name: user-service
+  boot:
+    admin:
+      client:
+        url: http://localhost:1111   # Spring Boot Admin server manzili
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
