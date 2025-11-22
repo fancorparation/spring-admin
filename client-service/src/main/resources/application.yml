@@ -1,23 +1,78 @@
 server:
-  port: 5555   # user-service porti
+  port: 5555
 
 spring:
   application:
-    name: user-service
+    name: user-service   # Eureka da shu nom bilan chiqadi (katta harfda bo?lsa yaxshi)
+
+  # Spring Boot Admin 3.x uchun to?g?ri konfiguratsiya
   boot:
     admin:
       client:
-        url: http://localhost:1111   # Spring Boot Admin server manzili
+        url: http://localhost:1111
+        # Admin serverga ulanishda autentifikatsiya talab qilinsa
+        username: admin
+        password: admin
 
+        # Tezroq va barqaror ulanish uchun
+        period: 10s
+        connect-timeout: 5s
+        read-timeout: 10s
+
+# Spring Boot Admin topishi uchun metadata (Juda muhim!)
 eureka:
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    metadata-map:
+      user.name: admin          # Spring Boot Admin login/paroli
+      user.password: admin      # (agar Admin serverda security yoqilgan bo?lsa)
+
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
     register-with-eureka: true
     fetch-registry: true
+    # Eureka healthcheck ni to?g?ri ishlatish uchun
+    healthcheck:
+      enabled: true
 
+# Actuator ? Spring Boot Admin ko?radigan barcha endpointlar
 management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: >-
+          health,
+          info,
+          metrics,
+          env,
+          logfile,
+          heapdump,
+          threaddump,
+          loggers,
+          prometheus,
+          refresh,
+          beans,
+          conditions,
+          scheduledtasks
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    logfile:
+      enabled: true
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# Logging (Spring Boot Admin Journal va Logfile ishlatishi uchun)
+logging:
+  file:
+    name: logs/user-service.log   # logfile endpoint ishlasin
+  level:
+    root: INFO
+    fan.company: DEBUG   # o?z paketlaringiz (agar shunday bo?lsa)

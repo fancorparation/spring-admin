@@ -4,31 +4,76 @@ server:
 spring:
   application:
     name: api-gateway
+
   cloud:
     gateway:
+      # Avtomatik route yaratish (lb://SERVICE-NAME orqali) ? juda qulay
+      discovery:
+        locator:
+          enabled: true                 # /USER-SERVICE/api/... ? USER-SERVICE ga yo?naltiradi
+          lower-case-service-id: true   # user-service deb yozish uchun
+
       routes:
+        # Qo?lda aniq route (agar discovery.locator o?chirilgan bo?lsa ishlaydi)
         - id: user-service
           uri: lb://USER-SERVICE
           predicates:
             - Path=/users/**
-        - id: order-service
-          uri: lb://ORDER-SERVICE
-          predicates:
-            - Path=/orders/**
+          filters:
+            - StripPrefix=0   # agar kerak bo?lsa StripPrefix=1 qo?yishingiz mumkin
+
   boot:
     admin:
       client:
-        url: http://localhost:1111   # Spring Boot Admin server manzili
+        url: http://localhost:1111
+        # Spring Boot Admin 3.x da username/password shunday beriladi
+        username: admin
+        password: admin
+        instance:
+          metadata:
+            user.name: admin
+            user.password: admin
+          # IP yuborish uchun
+          prefer-ip-address: true
 
+# Actuator sozlamalari (to?g?ri yozilishi)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway,env,refresh
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# Eureka Client sozlamalari
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
     register-with-eureka: true
     fetch-registry: true
+    # Healthcheck ni Eureka ga yuborish uchun (DOWN bo?lib qolmasligi uchun juda muhim!)
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10   # tezroq UP bo?lishi uchun
+    metadata-map:
+      # Spring Boot Admin topishi uchun
+      user.name: admin
+      user.password: admin
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: "*"
+# Logging (ixtiyoriy, lekin foydali)
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty: INFO
+    com.netflix: WARN
